@@ -35,99 +35,99 @@ import java.util.ArrayList;
  */
 public class GossipHandler extends ChannelInboundHandlerAdapter {
 
-	private Node node;
-	private boolean isServer = false;
+    private Node node;
+    private boolean isServer = false;
 
-	private P2PContext context;
+    private P2PContext context;
 
-	private ECKey keyServer;
+    private ECKey keyServer;
 //	private Connection conn;
 
-	public GossipHandler (boolean isServer, Node node, P2PContext context) {
-		this.isServer = isServer;
-		this.node = node;
-		this.context = context;
-	}
+    public GossipHandler (boolean isServer, Node node, P2PContext context) {
+        this.isServer = isServer;
+        this.node = node;
+        this.context = context;
+    }
 
-	@Override
-	public void channelActive (final ChannelHandlerContext ctx) {
-		System.out.println("CHANNEL ACTIVE GOSSIP");
+    @Override
+    public void channelActive (final ChannelHandlerContext ctx) {
+        System.out.println("CHANNEL ACTIVE GOSSIP");
 
-		if (!isServer) {
-			//TODO: Probably should ask for IPs and stuff here..
-			sendGetAddr(ctx);
-		}
+        if (!isServer) {
+            //TODO: Probably should ask for IPs and stuff here..
+            sendGetAddr(ctx);
+        }
 
-	}
+    }
 
-	public void sendIPaddresses (ChannelHandlerContext ctx) {
-		System.out.println("IPs");
-		ArrayList<DataObject> dataList = new ArrayList<>();
-		for (PubkeyIPObject o : context.getIPList() ) {
-			dataList.add(new DataObject(o));
-		}
-		sendData(ctx, dataList);
-	}
+    public void sendIPaddresses (ChannelHandlerContext ctx) {
+        System.out.println("IPs");
+        ArrayList<DataObject> dataList = new ArrayList<>();
+        for (PubkeyIPObject o : context.getIPList()) {
+            dataList.add(new DataObject(o));
+        }
+        sendData(ctx, dataList);
+    }
 
-	public void sendGetAddr(ChannelHandlerContext ctx) {
-		ctx.writeAndFlush(new Message(null, Type.GOSSIP_GET_ADDR));
-	}
+    public void sendGetAddr (ChannelHandlerContext ctx) {
+        ctx.writeAndFlush(new Message(null, Type.GOSSIP_GET_ADDR));
+    }
 
-	public void sendData (ChannelHandlerContext ctx, ArrayList<DataObject> dataList) {
-		try {
-			ctx.writeAndFlush(new Message(dataList, Type.GOSSIP_SEND)).sync();
-		} catch (InterruptedException e) {
-			e.printStackTrace();
-		}
-	}
+    public void sendData (ChannelHandlerContext ctx, ArrayList<DataObject> dataList) {
+        try {
+            ctx.writeAndFlush(new Message(dataList, Type.GOSSIP_SEND)).sync();
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+    }
 
-	public void sendFailure (ChannelHandlerContext ctx) {
-		ctx.writeAndFlush(new Message(null, Type.FAILURE));
-	}
+    public void sendFailure (ChannelHandlerContext ctx) {
+        ctx.writeAndFlush(new Message(null, Type.FAILURE));
+    }
 
-	@Override
-	public void channelRead (ChannelHandlerContext ctx, Object msg) throws Exception {
-		try {
+    @Override
+    public void channelRead (ChannelHandlerContext ctx, Object msg) throws Exception {
+        try {
 
-			//Check authentication first before doing anything else with the messages.
-			Message message = (Message) msg;
+            //Check authentication first before doing anything else with the messages.
+            Message message = (Message) msg;
 
 //			System.out.println(message.type);
 
-			if (message.type >= 1200 && message.type <= 1299) {
+            if (message.type >= 1200 && message.type <= 1299) {
 
-				if (message.type == Type.GOSSIP_GET_ADDR) {
-					sendIPaddresses(ctx);
-				}
+                if (message.type == Type.GOSSIP_GET_ADDR) {
+                    sendIPaddresses(ctx);
+                }
 
-				if (message.type == Type.GOSSIP_SEND) {
-					//We get lots of different data here..
-					DataObject[] dataList = new Gson().fromJson(message.data, DataObject[].class);
-					for (DataObject o : dataList) {
-						if (o.type == DataObject.TYPE_IP_PUBKEY) {
-							PubkeyIPObject ipObject = o.getPubkeyIPObject();
-							ipObject.verify();
-							context.newIPList(ipObject);
-						}
-					}
-				}
+                if (message.type == Type.GOSSIP_SEND) {
+                    //We get lots of different data here..
+                    DataObject[] dataList = new Gson().fromJson(message.data, DataObject[].class);
+                    for (DataObject o : dataList) {
+                        if (o.type == DataObject.TYPE_IP_PUBKEY) {
+                            PubkeyIPObject ipObject = o.getPubkeyIPObject();
+                            ipObject.verify();
+                            context.newIPList(ipObject);
+                        }
+                    }
+                }
 
-			} else if (message.type == 0) {
-				System.out.println("Got Failure:");
-				System.out.println(message);
-			} else {
-				//Pass it further to the next handler
-				ctx.fireChannelRead(msg);
-			}
-		} catch(Exception e) {
-			e.printStackTrace();
-		}
+            } else if (message.type == 0) {
+                System.out.println("Got Failure:");
+                System.out.println(message);
+            } else {
+                //Pass it further to the next handler
+                ctx.fireChannelRead(msg);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
 
-	}
+    }
 
-	@Override
-	public void exceptionCaught (ChannelHandlerContext ctx, Throwable cause) {
-		cause.printStackTrace();
-		ctx.close();
-	}
+    @Override
+    public void exceptionCaught (ChannelHandlerContext ctx, Throwable cause) {
+        cause.printStackTrace();
+        ctx.close();
+    }
 }
