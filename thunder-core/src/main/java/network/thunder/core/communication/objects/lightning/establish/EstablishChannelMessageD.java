@@ -23,21 +23,15 @@ package network.thunder.core.communication.objects.lightning.establish;
  */
 public class EstablishChannelMessageD {
 
-    private byte[] anchorHash;
     private byte[] signatureE;
     private byte[] signatureFE;
 
-    public EstablishChannelMessageD (byte[] anchorHash, byte[] signatureE, byte[] signatureFE) {
-        this.anchorHash = anchorHash;
+    public EstablishChannelMessageD (byte[] signatureE, byte[] signatureFE) {
         this.signatureE = signatureE;
         this.signatureFE = signatureFE;
     }
 
     //region Getter
-    public byte[] getAnchorHash () {
-        return anchorHash;
-    }
-
     public byte[] getSignatureE () {
         return signatureE;
     }
