@@ -3,10 +3,7 @@ package network.thunder.core.communication.objects.messages.interfaces.helper.et
 /**
  * Created by matsjerratsch on 22/01/2016.
  */
-public interface ConnectionResult {
-    boolean shouldTryToReconnect ();
+public abstract class ConnectionResult implements Result {
 
-    boolean wasSuccessful ();
-
-    String getMessage ();
+    public abstract boolean shouldTryToReconnect ();
 }
